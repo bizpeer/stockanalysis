@@ -1,6 +1,8 @@
 "use client";
 
 import React, { useEffect, useState } from "react";
+import { signInWithEmailAndPassword, signOut } from "firebase/auth";
+import { auth } from "@/lib/firebase";
 import { useLanguage } from "@/context/LanguageContext";
 import { motion } from "framer-motion";
 import { Lock, FileText, Download, ShieldCheck, LogOut, Loader2 } from "lucide-react";
@@ -25,25 +27,26 @@ export default function LPHome() {
 
   if (!mounted) return null;
 
-  const handleLogin = (e: React.FormEvent) => {
+  const handleLogin = async (e: React.FormEvent) => {
     e.preventDefault();
     setError("");
     setLoading(true);
 
-    // 데모용 LP 자격증명: lp@onedayspe.com / onedays2026
-    setTimeout(() => {
-      if (email === "lp@onedayspe.com" && password === "onedays2026") {
-        setIsLoggedIn(true);
-        localStorage.setItem("onedays_lp_session", email);
-      } else {
-        setError(t.lpPortal.error);
-      }
+    try {
+      await signInWithEmailAndPassword(auth, email.trim(), password);
+      setIsLoggedIn(true);
+      sessionStorage.setItem("onedays_lp_session", email.trim());
+    } catch {
+      setError(t.lpPortal.error);
+    } finally {
       setLoading(false);
-    }, 1200);
+    }
   };
 
-  const handleLogout = () => {
+  const handleLogout = async () => {
+    try { await signOut(auth); } catch {}
     setIsLoggedIn(false);
+    sessionStorage.removeItem("onedays_lp_session");
     localStorage.removeItem("onedays_lp_session");
   };
 

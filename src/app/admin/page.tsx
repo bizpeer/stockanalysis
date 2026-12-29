@@ -2,6 +2,8 @@
 
 import React, { useEffect, useState } from "react";
 import { useRouter } from "next/navigation";
+import { signInWithEmailAndPassword, signOut } from "firebase/auth";
+import { auth } from "@/lib/firebase";
 import {
   getMetrics,
   updateMetric,
@@ -129,19 +131,27 @@ export default function AdminDashboard() {
     setTimeout(() => setMessage(null), 4000);
   };
 
-  const handleLogin = (e: React.FormEvent) => {
+  const handleLogin = async (e: React.FormEvent) => {
     e.preventDefault();
-    if (email === "willkim@gmail.com" && password === "rlarudwns09q0") {
+    setLoginError("");
+    try {
+      const cred = await signInWithEmailAndPassword(auth, email.trim(), password);
+      const tokenResult = await cred.user.getIdTokenResult(true);
+      if (tokenResult.claims.admin !== true) {
+        await signOut(auth);
+        setLoginError("관리자 권한이 없는 계정입니다.");
+        return;
+      }
       sessionStorage.setItem("isAdmin", "true");
       setIsAdmin(true);
-      setLoginError("");
       loadAllData();
-    } else {
+    } catch {
       setLoginError("아이디 또는 비밀번호가 올바르지 않습니다.");
     }
   };
 
-  const handleLogout = () => {
+  const handleLogout = async () => {
+    try { await signOut(auth); } catch {}
     sessionStorage.removeItem("isAdmin");
     setIsAdmin(false);
     router.push("/");

@@ -2,7 +2,8 @@
 
 import React, { useEffect, useState } from "react";
 import { useLanguage } from "@/context/LanguageContext";
-import { db } from "@/lib/firebase";
+import { auth, db } from "@/lib/firebase";
+import { signInWithEmailAndPassword, signOut } from "firebase/auth";
 import { collection, addDoc, serverTimestamp } from "firebase/firestore";
 import { motion } from "framer-motion";
 import { Mail, Briefcase, Loader2, CheckCircle2, AlertTriangle, FileUp, Lock, X } from "lucide-react";
@@ -61,18 +62,22 @@ export default function Contact() {
     }
   }, []);
 
-  const handleAdminLoginSubmit = (e: React.FormEvent) => {
+  const handleAdminLoginSubmit = async (e: React.FormEvent) => {
     e.preventDefault();
     setLoginError("");
-    
-    const targetEmail = "willkim@gmail.com";
-    const targetPassword = "rlarudwns09q0";
-    
-    if (adminEmail === targetEmail && adminPassword === targetPassword) {
+
+    try {
+      const cred = await signInWithEmailAndPassword(auth, adminEmail.trim(), adminPassword);
+      const tokenResult = await cred.user.getIdTokenResult(true);
+      if (tokenResult.claims.admin !== true) {
+        await signOut(auth);
+        setLoginError(language === "en" ? "Admin privileges required." : "관리자 권한이 없는 계정입니다.");
+        return;
+      }
       sessionStorage.setItem("isAdmin", "true");
       setShowAdminLogin(false);
       router.push("/admin");
-    } else {
+    } catch {
       setLoginError(language === "en" ? "Invalid email or password." : "이메일 또는 비밀번호가 올바르지 않습니다.");
     }
   };
